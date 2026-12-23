@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sütun Kelime</title>
-<meta name="claude:search" content="Türkçe kelime bulmacası: on altı harflik bir tahtada her sütundan soldan sağa birer harf seçip dört harfli dört kelime kurarsın ve tahtayı boşaltırsın. On bulmaca, kolaydan zora. Yanlış denemeler sayılır ve sonunda paylaşılabilir bir sonuç satırı çıkar. Letter Boxed ve Wordle gibi günlük kelime oyunlarına benzeyen bir mantık oyunu.">
+<meta name="claude:search" content="Türkçe kelime bulmacası: on harita, her haritada on altı tablo var ve istediğin haritadan başlayabilirsin. Her tabloda on altı harf ve dört sütun bulunur; her sütundan soldan sağa bir harf seçip dört harfli dört kelime kuruyor ve tabloyu boşaltıyorsun. Az hamlede çözmek yıldız kazandırır, ipucu alırsan o tablodan yıldız kazanamazsın. Letter Boxed ve Wordle gibi kısa kelime oyunlarına benzeyen bir mantık oyunu.">
 <style>
-:root{--bg:#e8edf1;--ink:#12202b;--tile:#fff;--mute:#5d6e7b;--sel:#f5c518;--lit:#1f9d8a;--line:#c9d3db;--ok:#1f9d8a;
+:root{--bg:#e8edf1;--ink:#12202b;--tile:#fff;--mute:#5d6e7b;--sel:#f5c518;--lit:#10cf9b;--bad:#e8544a;--line:#c9d3db;--lock:#b9c5ce;
 color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101820;--ink:#eaf1f6;--tile:#1f2d39;--mute:#8fa2b1;--line:#2c3d4b;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#101820;--ink:#eaf1f6;--tile:#1f2d39;--mute:#8fa2b1;--line:#2c3d4b;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101820;--ink:#eaf1f6;--tile:#1f2d39;--mute:#8fa2b1;--line:#2c3d4b;--lock:#273744;--lit:#19e0a9;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101820;--ink:#eaf1f6;--tile:#1f2d39;--mute:#8fa2b1;--line:#2c3d4b;--lock:#273744;--lit:#19e0a9;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif}
+[hidden]{display:none!important}
+html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif}
 main{max-width:430px;margin:0 auto;padding:14px 16px 28px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -19,141 +20,344 @@ main{max-width:430px;margin:0 auto;padding:14px 16px 28px}
 <body>
 <main>
 <style>
-h1{font-size:22px;margin:4px 0 2px;letter-spacing:-.01em}
-.sub{margin:0 0 10px;color:var(--mute);font-size:14px}
-.lv{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
-.lv button{min-width:36px;flex:0 1 auto;padding:8px 10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;font:600 15px inherit;cursor:pointer;position:relative}
-.lv button[aria-current="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.lv button.ok{border-color:var(--ok);color:var(--ok)}
-.lv button.ok[aria-current="true"]{background:var(--ok);color:#fff;border-color:var(--ok)}
-.bar{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mute);margin:0 0 10px}
-.bar b{color:var(--ink);font-size:15px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:38px}
+h1{font-size:21px;margin:0;letter-spacing:-.01em}
+.sub{margin:4px 0 14px;color:var(--mute);font-size:14px;line-height:1.35;min-height:19px}
+.score{font:700 16px inherit;color:var(--ink);white-space:nowrap}
+.score i{color:var(--sel);font-style:normal}
+.hintbtn{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:8px 12px;font:600 14px inherit;cursor:pointer;white-space:nowrap}
+.hintbtn[disabled]{opacity:.35;cursor:default}
+.hintbtn.live{border:2px solid var(--lit);color:var(--ink);opacity:1}
 </style>
-<h1>Sütun Kelime</h1>
-<p class="sub">30 bulmaca, üç zorluk. 16 harf, dört sütun. Her sütundan soldan sağa bir harf seç, dört harfli dört anlamlı kelime kur ve tahtayı boşalt.</p>
-<div class="lv" id="bd"></div>
-<div class="lv" id="lv"></div>
-<div class="bar"><span id="dif"></span><span id="score"></span></div>
+<div class="top">
+  <h1 id="title">Sütun Kelime</h1>
+  <span class="score" id="score" hidden></span>
+  <button class="hintbtn" id="hintbtn" hidden></button>
+</div>
+<p class="sub" id="sub"></p>
 
 <style>
-.slots{display:flex;gap:8px;justify-content:center;margin:4px 0 10px;min-height:46px}
-.slot{width:44px;height:46px;border-bottom:3px solid var(--line);display:grid;place-items:center;font:700 24px Georgia,serif}
-.slot.on{border-color:var(--sel)}
-.slot.ok{border-color:var(--lit);color:var(--lit)}
-.slots.bad{animation:sh .4s}
-.msg b{color:var(--ink)}
+.map{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.m{aspect-ratio:1;border:0;border-radius:14px;display:grid;place-content:center;gap:2px;font:700 20px Georgia,serif;cursor:pointer;background:var(--lock);color:var(--mute);box-shadow:0 2px 0 var(--line)}
+.m.open{background:var(--sel);color:#12202b;animation:glow 2.2s ease-in-out infinite}
+.m.done{background:var(--tile);color:var(--ink)}
+.m .s{font-size:11px;letter-spacing:1px;color:var(--sel);min-height:13px}
+.m .s.none{color:var(--lit);letter-spacing:0}
+.m.lock{cursor:default;opacity:.6}
+.m.lock span{font-size:16px;opacity:.5}
+.m.sel{outline:3px solid var(--ink);outline-offset:2px}
+@keyframes glow{0%,100%{box-shadow:0 2px 0 var(--line),inset 0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 2px 0 var(--line),inset 0 0 0 4px rgba(255,255,255,.55)}}
+.recap{background:var(--tile);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15px}
+.recap b{letter-spacing:1px}
+.recap .ln{color:var(--mute);font-size:13px;margin-top:3px}
+</style>
+<div class="map" id="map" hidden></div>
+
+<style>
+#menu{margin-bottom:16px}
+.copytxt{width:100%;height:120px;margin-bottom:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--tile);color:var(--ink);font-family:inherit;font-size:15px}
+.help{display:grid;gap:16px;margin-bottom:18px}
+.st{display:grid;grid-template-columns:136px 1fr;gap:16px;align-items:center}
+.st p,.help .end p{margin:0;font-size:16px;line-height:1.4}
+.demo{display:grid;grid-template-columns:repeat(4,31px);grid-auto-rows:31px;gap:4px}
+.demo span{display:grid;place-items:center;border-radius:7px;background:var(--tile);color:var(--ink);font:700 17px Georgia,serif;box-shadow:0 1px 0 var(--line)}
+.demo .e{background:transparent;box-shadow:none}
+.demo .y{background:var(--sel);color:#12202b}
+.demo .g{background:var(--lit);color:#06241c}
+.help .end{background:var(--tile);border-radius:14px;padding:12px 14px}
+.stars{display:flex;justify-content:space-between;margin-bottom:8px;font-size:15px}
+.stars i{color:var(--sel);font-style:normal}
+.home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
+.hm{border:0;background:transparent;padding:0;color:var(--ink);font:600 14px inherit;font-family:inherit;cursor:pointer;text-align:left}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:12px;background:var(--tile);border-radius:14px;box-shadow:0 2px 0 var(--line)}
+.mini b{aspect-ratio:1;border-radius:4px;background:var(--lock)}
+@supports not (aspect-ratio:1){.mini b{height:30px}}
+.mini b.d{background:var(--lit)}
+.mini b.o{background:var(--sel)}
+.cap{display:flex;justify-content:space-between;margin:7px 4px 0;font-size:14px}
+.cap span+span{color:var(--mute)}
+.cap i{color:var(--sel);font-style:normal}
+</style>
+<div class="row" id="menu" hidden><button onclick="toHelp()">Nasıl oynanır?</button><button id="copybtn" onclick="copyResult()">Sonucu kopyala</button></div>
+<textarea id="copytxt" class="copytxt" readonly hidden aria-label="Sonuç"></textarea>
+<div class="home" id="home" hidden></div>
+<div class="help" id="help" hidden></div>
+
+<style>
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.board.shake{animation:sh .4s}
 @keyframes sh{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
-</style>
-<div class="slots" id="slots"></div>
-
-<style>
-.board{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-items:center}
 .cell{aspect-ratio:1;display:grid}
-@supports not (aspect-ratio:1){.cell{height:72px}}
-.t{border:0;border-radius:11px;background:var(--tile);color:var(--ink);font:700 clamp(22px,7.5vw,32px) Georgia,serif;box-shadow:0 2px 0 var(--line);cursor:pointer;transition:transform .12s,background .12s}
+@supports not (aspect-ratio:1){.cell{height:74px}}
+.t{border:0;border-radius:12px;background:var(--tile);color:var(--ink);font:700 clamp(23px,8vw,34px) Georgia,serif;box-shadow:0 2px 0 var(--line);cursor:pointer;transition:transform .12s,background .15s,color .15s}
 .t:active{transform:scale(.94)}
 .t.s{background:var(--sel);color:#12202b;transform:translateY(-4px)}
-.t.d{opacity:.45}
+.t.ok{background:var(--lit);color:#06241c;transform:translateY(-4px);box-shadow:0 0 18px rgba(16,207,155,.55),0 2px 0 var(--line)}
+.t.no{background:var(--bad);color:#fff}
+.t.hint{box-shadow:inset 0 0 0 3px var(--lit),0 2px 0 var(--line)}
+.t.d{opacity:.42}
 .t.fall{animation:fall .28s ease-out}
 @keyframes fall{from{transform:translateY(-70%);opacity:.3}}
 </style>
-<div class="board" id="board"></div>
+<div class="board" id="board" hidden></div>
 
 <style>
-.msg{min-height:40px;margin:12px 0 8px;font-size:15px;color:var(--mute)}
+.msg{min-height:42px;margin:14px 0 14px;font-size:15px;line-height:1.4;color:var(--mute)}
 .msg b{color:var(--ink)}
-.done{background:var(--tile);border-radius:12px;padding:12px 14px;margin:12px 0 8px}
-.done .st{font-size:22px;letter-spacing:2px;color:var(--sel)}
-.done .ln{font-size:14px;color:var(--mute);margin-top:2px}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.row button{flex:1 1 30%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:600 15px inherit;cursor:pointer}
+.win{text-align:center;background:var(--tile);border-radius:16px;padding:22px 16px;margin:10px 0 12px}
+.win .big{font-size:46px;letter-spacing:6px;color:var(--sel);line-height:1.15;text-shadow:0 0 22px rgba(245,197,24,.45)}
+.win .big .off{color:var(--line);text-shadow:none}
+.win .tot{font-size:40px;color:var(--sel);text-shadow:0 0 26px rgba(245,197,24,.5);line-height:1.1}
+.win h2{margin:8px 0 2px;font-size:20px}
+.win .ln{font-size:14px;color:var(--mute);margin-top:2px}
+.win .ln b{color:var(--ink)}
+.row{display:flex;gap:8px}
+.map:not([hidden])~.row{margin-top:16px}
+.row button{flex:1;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:600 15px inherit;cursor:pointer}
 .row .go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row button[disabled]{opacity:.4;cursor:default}
 button:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
 </style>
 <div id="out"></div>
-<div class="row"><button id="undo">Geri al</button><button id="reset">Baştan</button><button id="next" class="go" hidden>Sonraki</button><button id="copy" hidden>Sonucu kopyala</button></div>
+<div class="row" id="ctrl"></div>
 </main>
 <script>
-const BANDS=[["Kolay",[["BERI", "VTRR", "SARÇ", "SOAİ"], ["İACİ", "KAYT", "PAFK", "TZRE"], ["AAKİ", "ADVA", "GEMA", "ŞYLİ"], ["PARİ", "FİFT", "KOKK", "ŞIBA"], ["AARU", "ŞRRA", "DOVİ", "KEZK"], ["DİİE", "PAME", "KTMK", "EÜRA"], ["MURE", "SOYE", "KÜVU", "DATG"], ["ZEME", "EERO", "ÇETİ", "DĞKİ"], ["JAŞE", "BÖPO", "SİRE", "GOLA"], ["AACT", "KOŞE", "İRPA", "KNRE"]]],["Orta",[["KAPA", "KOGA", "SIVO", "LUNO"], ["SÖLT", "TMRA", "HAUI", "UASF"], ["AERA", "KTRO", "DAKS", "KABI"], ["KAKE", "HAKS", "MELP", "FAŞİ"], ["FAOF", "SAZE", "STRA", "KORP"], ["SALE", "CİRE", "HODF", "FÜCA"], ["DESE", "RİSE", "MİZİ", "LADK"], ["SAZİ", "HONL", "BUAA", "BUNA"], ["ŞAPE", "KARS", "ÇALT", "ZANK"], ["ÖAVA", "MAÇİ", "PAŞÜ", "DLLA"]]],["Zor",[["SANU", "SĞLE", "İORE", "KUTE"], ["KENA", "RORI", "DAPT", "SEYK"], ["AZİR", "ARİL", "DSİM", "AMAZ"], ["NEÇE", "KONE", "NENT", "FİŞİ"], ["SAZT", "MENT", "FERS", "LÜRE"], ["SOKE", "SCRI", "TEYA", "İAFA"], ["VABİ", "BALİ", "PELE", "MEVA"], ["BUNI", "KADU", "VAZA", "GARI"], ["HİRA", "HİNA", "MARE", "KATP"], ["FARA", "ÇAZI", "PIÇA", "KIÇA"]]]];
+const MAPS=[
+[["MPEE","PTSA","EİDK","İAEK"],["İACİ","KAYT","PAFK","TZRE"],["PARİ","FİFT","KOKK","ŞIBA"],["DİİE","PAME","KTMK","EÜRA"],["JAŞE","BÖPO","SİRE","GOLA"],["SALE","CİRE","HODF","FÜCA"],["DESE","RİSE","MİZİ","LADK"],["ŞAPE","KARS","ÇALT","ZANK"],["SANU","SĞLE","İORE","KUTE"],["KENA","RORI","DAPT","SEYK"],["NEÇE","KONE","NENT","FİŞİ"],["SAZT","MENT","FERS","LÜRE"],["SOKE","SCRI","TEYA","İAFA"],["VABİ","BALİ","PELE","MEVA"],["BUNI","KADU","VAZA","GARI"],["HİRA","HİNA","MARE","KATP"]],
+[["BTLT","EVOK","EVKİ","ELEİ"],["ÖZNA","FYNA","ASEI","AEMT"],["HONİ","HOVİ","KEMK","ZUBA"],["FDEI","ATAT","AŞÜY","ALÇŞ"],["GACK","BAGE","AMRA","SÜNA"],["İSIA","UÇİR","ASİM","EMTL"],["İMÇN","ÜLİN","ALÜN","ERAI"],["GAAA","CORİ","SEZŞ","MERU"],["GORI","KAYK","YALU","FALA"],["AİÇİ","AKLA","ALLE","İBSE"],["İKMT","AZAÇ","ALAA","İROZ"],["KİNI","KITİ","CIYT","ÇASA"],["YELA","VAZİ","VANT","SAHO"],["SİVİ","YARU","MUNE","KÖNA"],["HİLA","ŞİYM","VAŞE","FELE"],["MRNA","BINA","MAÜİ","KAMT"]],
+[["ÖYİN","PLUL","OCAR","AZÜN"],["AHAÇ","AOKZ","BYIR","ARAS"],["ARUK","OZİN","KLEZ","UCAV"],["GÖDE","VAVA","YAVA","HUZİ"],["ÇĞKO","DEMİ","EETİ","ZERE"],["KZRA","YĞGT","AARİ","EARI"],["BIHI","YAZÜ","SAYT","DÜRİ"],["KÖNT","DEZE","SİŞÇ","VİMİ"],["FECE","FARA","HADI","DİYZ"],["YERI","KEMA","DUTİ","ŞADT"],["İDEK","ECİN","EŞAL","EMAT"],["MIRS","AYRT","FALT","HEET"],["İYUM","OYUZ","OYOK","UTUN"],["KUVA","CAAA","LAMT","SILP"],["UMIL","AKAN","ASAM","AÇAK"],["İREP","İMAP","ECAT","KTAR"]],
+[["EKAR","UTİY","SLEK","SZOL"],["KOLO","BNZT","KUAE","İİRU"],["GLİN","ORİK","EKOV","İZEP"],["GYLA","ŞDKİ","AEVİ","AAMA"],["ÜDUM","AVAY","ULEŞ","ACEZ"],["LUNA","KIGA","KAVO","SOPO"],["SMSA","HARI","UAUF","TÖLT"],["İLIT","PSİN","ARİN","AÇİM"],["ÇAŞÇ","DİTİ","DİNA","DİNA"],["OĞIM","OLIT","AMUL","AKUZ"],["GASE","GÖNE","KÖMI","TERÜ"],["TERT","TÖPT","DASE","TOHE"],["PEHE","YADİ","DADA","VARS"],["DODA","YARU","KANS","CASI"],["ÇELA","GART","BACE","KAHI"],["KIÇA","PIÇI","ÇAZA","FARA"]],
+[["AYİÜ","İYIR","ÖĞAM","ASKK"],["KRFT","KÖEU","DAĞA","DORM"],["ONİR","İİİR","OKUY","ŞKAZ"],["ESRT","BİKA","TESE","VEDİ"],["EMAU","EKAJ","İZDN","ORİM"],["DESR","SİRA","SPRT","PIOE"],["GAZE","SİVI","MİBİ","ÇÜLİ"],["ANUZ","ONUN","BKIT","ALIR"],["ALAA","KLAM","AMGI","İLFN"],["MOEE","NÜRT","KEST","DENM"],["KÜRO","KBRS","PUOE","İAPE"],["KUNO","RİRA","ÇART","CAPS"],["HATJ","ŞAZE","KİNA","TORA"],["ŞIZA","SİTA","BAFT","KORK"],["PZNT","SENİ","KEMS","EERE"],["NENG","YENÇ","RİCE","GİLE"]],
+[["ANKP","İLIM","ÖSEI","AYÜK"],["BEMİ","BTAA","SLNA","AİRJ"],["UÖME","PLRE","YEUE","KÜLS"],["NLRK","BATA","OOTU","HOLA"],["MUYI","BOLİ","KÜJK","BATA"],["ÖLİN","ÜDEV","AMET","AJAT"],["KADA","ZİKO","HONİ","FELU"],["RANS","MİNA","CÜTI","BİYİ"],["EZAR","EBAR","AKOP","AFOT"],["ÜEZE","VÜRE","BİKE","TLRO"],["ADOŞ","ATOK","İFIL","SKİL"],["BAPİ","DELA","DELA","TEKO"],["TESK","MEVK","PAVA","ŞARİ"],["SÜRS","YERİ","JECE","TÜNE"],["ERER","EMEY","TPEK","EĞEN"],["SEYA","KÜHE","BANE","GAFA"]],
+[["AAFA","KİRI","ÇRSE","RÜKT"],["ÖALM","ŞULO","LNEE","BABE"],["DITE","KRYI","FİSI","AADA"],["ALİJ","AVUZ","PLAY","PRAÇ"],["BANO","İİNS","DURA","PKZE"],["ÇASİ","EATT","KÖNK","BKŞI"],["DOPA","YUBU","ŞARI","ÇAYT"],["DLLA","PAŞÜ","MAÇİ","ÖAVA"],["İDAT","İZOR","AZIM","AYAH"],["METE","DARE","KÖVÜ","DEMI"],["KODO","SEYP","İAME","TALA"],["ARİR","DZAL","ASİZ","AMİM"],["AVUK","OTAK","OKAL","ARIT"],["TASŞ","JART","VERT","MEAK"],["ELİN","EZİP","İROM","GKEK"],["UZEK","URUN","FŞAN","OÇAK"]],
+[["ÇİNI","SİKT","MOLT","CATE"],["OREN","UKTT","AFİK","EDAA"],["ATCR","ADUI","AVOI","UĞLM"],["AABU","LOPA","KRGİ","TASO"],["SALS","UACE","BÜKA","LSDU"],["ÜNLE","AİBE","YENE","GKNÜ"],["KAKS","KERI","DTRA","AABO"],["BOBI","DYKE","AAZU","TARA"],["EĞUN","OLES","ÖRİM","İZİK"],["ÇANA","FORK","BORO","BOLE"],["NAMA","TANA","PTRE","İURE"],["MOTT","YART","JERG","MUNA"],["EORA","KLLA","KSMA","AUCU"],["HEZF","GÖLE","GOLE","RECİ"],["FİSA","KİRM","CARE","FOLE"],["SUZA","PAHI","RARI","BARÇ"]],
+[["ŞAKR","AALİ","ATLA","VRİI"],["EİAT","AFEN","ALEK","LŞFT"],["ÖKÜÇ","KRIŞ","ORUŞ","ALEZ"],["ŞOZU","DRRİ","KAVK","AERA"],["GEĞÇ","VALA","FODA","BIKA"],["İAŞA","AOCT","KRPE","KNRE"],["HAKE","MAKP","KAŞS","FELİ"],["ŞORİ","KAĞİ","DİDT","KEŞA"],["YİKA","VOKA","PEMA","RADE"],["ŞARE","MUYA","MEZA","KEÇH"],["OÇAK","FLAK","ADUN","ADIŞ"],["ZESA","POPA","PONT","VATO"],["ÇÜNK","SAVE","DİLE","DEKE"],["OĞAL","AZAN","KRAK","URAÇ"],["SIYİ","GOZA","MAVO","MALI"],["SESİ","RERE","ÇERE","VUNT"]],
+[["KYYA","MİKU","MOKE","UADU"],["FKAR","ÖDAŞ","AYÜR","AUIL"],["FRİY","IŞUK","ELAK","OAIL"],["İŞAE","ADİT","ENSN","EZİM"],["SÜPF","BACÜ","ZİRİ","TARI"],["AĞÜR","EMAR","ÖSÜÇ","ÖMİT"],["SAKS","CAPI","BIYI","TİKİ"],["FAOF","KORA","STRP","SAZE"],["DEBU","SİRA","TOVA","LOFA"],["KÖKA","YLKA","VEFE","İASE"],["APTK","OTIŞ","ILAI","ALIL"],["TOME","PULA","CULA","KEMO"],["YAZK","TAYE","TARI","GANI"],["HİTÜ","RORA","MOCA","BENA"],["BOLA","YONİ","MORA","KADÇ"],["BARE","TARK","PÜKİ","KELZ"]]
+];
+const SOLS=[
+[["ETEK","MASA","PİDE","İPEK"],["KAFE","PARK","TAYT","İZCİ"],["FOBİ","KIRK","PAKT","ŞİFA"],["DAMA","ETİK","KÜME","PİRE"],["BARO","GİŞE","JÖLE","SOPA"],["CÜCE","FİLE","HARF","SODA"],["DEDE","LİSE","MAZİ","RİSK"],["KALE","ZAPT","ÇARK","ŞANS"],["KARE","SOTE","SULU","İĞNE"],["DERT","KAPI","RENK","SOYA"],["FONT","KEÇİ","NEŞE","NİNE"],["FÜZE","LENS","MART","SERT"],["SAYI","SOFA","TEKE","İCRA"],["BEBE","MAVİ","PALA","VELİ"],["BAZI","GURU","KADI","VANA"],["HARP","HATA","KİRA","MİNE"]],
+[["BLOK","ETKİ","EVET","EVLİ"],["ASMA","AYNI","FENA","ÖZET"],["HOBİ","HUNİ","KOMA","ZEVK"],["ADAY","AŞÇI","ATEŞ","FLÜT"],["AMCA","BANK","GAGA","SÜRE"],["ASIL","EMİR","İÇİM","USTA"],["ALÇI","EMİN","İLAN","ÜRÜN"],["CEZA","GERİ","MAAŞ","SORU"],["FARK","GALA","KOYU","YALI"],["ABLA","AİLE","AKSİ","İLÇE"],["ARMA","AZOT","İKAZ","İLAÇ"],["CANİ","ÇITA","KIYI","KİST"],["SALT","VAHA","VAZO","YENİ"],["KİVİ","MANA","SUNU","YÖRE"],["FİLM","HALE","ŞİŞE","VEYA"],["BRÜT","KINA","MAMA","MANİ"]],
+[["ACİL","OYUN","ÖZÜR","PLAN"],["AHIR","ARAÇ","AYAZ","BOKS"],["ALEV","KRİZ","OCAK","UZUN"],["GÖZE","HAVA","VADİ","YUVA"],["ÇETE","DEMO","EĞRİ","ZEKİ"],["AĞRI","EZGİ","KART","YARA"],["BÜYÜ","DAHİ","SIRT","YAZI"],["DİZİ","KÖŞE","SEMT","VİNÇ"],["DİYE","FARZ","FEDA","HACI"],["DADI","KURT","ŞEMA","YETİ"],["ECEL","EDAT","EŞİK","İMAN"],["AYET","FERT","HIRS","MALT"],["İYON","OTUZ","OYUK","UYUM"],["CIVA","KULP","LAMA","SAAT"],["AKIM","AMAN","ASAL","UÇAK"],["ETAP","İCAT","İMAR","KREP"]],
+[["ELEK","SKOR","STİL","UZAY"],["BİLE","İNAT","KORO","KUZU"],["EKİP","GREV","İLİK","OZON"],["ADLİ","AYVA","GEMİ","ŞAKA"],["ADAŞ","ALEM","UCUZ","ÜVEY"],["KANO","KUPA","LOGO","SIVA"],["HALI","SÖRF","TASA","UMUT"],["ALIN","ASİT","İÇİN","PRİM"],["ÇİTA","DANA","DİNÇ","DİŞİ"],["AĞIT","ALIM","OKUL","OMUZ"],["GÖMÜ","GÖRE","KESE","TANI"],["DOST","TAHT","TEPE","TÖRE"],["DAHA","PARS","VADE","YEDİ"],["CADI","DANS","KORU","YASA"],["BAHT","ÇALI","GECE","KARA"],["ÇIRA","FIÇI","KAZA","PAÇA"]],
+[["AĞIR","AYAK","İSİM","ÖYKÜ"],["DOĞU","DÖRT","KAFA","KREM"],["İKİZ","OKUR","ONAY","ŞİİR"],["BERE","ESKİ","TEST","VİDA"],["EKİM","EZAN","İMAJ","ORDU"],["DERE","PİST","SIRA","SPOR"],["ÇİVİ","GİBİ","MÜZE","SALI"],["AKIN","ANIT","BLUZ","ONUR"],["ALFA","ALGI","İMAM","KLAN"],["DÜET","KENE","MEST","NORM"],["İBRE","KAOS","KÜPE","PURO"],["CİRO","ÇAPA","KURS","RANT"],["HİZA","KOTA","ŞARJ","TANE"],["BOZA","KITA","SİRK","ŞAFT"],["EZME","KENT","PENS","SERİ"],["GENÇ","NİCE","RİNG","YELE"]],
+[["ASKI","AYIP","İNEK","ÖLÜM"],["ALMA","BERİ","BİNA","STAJ"],["KÖLE","PÜRE","ULUS","YEME"],["BORU","HALK","NOTA","OLTA"],["BOYA","BUJİ","KATI","MÜLK"],["AJAN","ALET","ÖDEV","ÜMİT"],["FİLO","HADİ","KONU","ZEKA"],["BATI","CİNS","MİNİ","RÜYA"],["AKOR","AZAP","EBAT","EFOR"],["BÜRO","TERE","ÜLKE","VİZE"],["AFİŞ","AKIL","İDOL","STOK"],["BELA","DELİ","DEPO","TAKA"],["MASK","PERİ","ŞEVK","TAVA"],["JÜRİ","SENE","TERS","YÜCE"],["EĞER","EMEK","EPEY","TREN"],["BÜFE","GENE","KAYA","SAHA"]],
+[["ARSA","ÇİFT","KÜRE","RAKI"],["BALO","LALE","ÖNEM","ŞUBE"],["ARTI","DAYI","FİDE","KISA"],["ALAY","AVUÇ","PLAJ","PRİZ"],["BURS","DİZE","İKNA","PANO"],["BANT","ÇATI","EKSİ","KÖŞK"],["ÇABA","DUYU","ŞORT","YAPI"],["DAVA","MALİ","ÖLÇÜ","PAŞA"],["ADIM","AZAR","İYOT","İZAH"],["DARI","DEVE","KÖTÜ","MEME"],["İADE","KAMA","SOLO","TEYP"],["AMİR","ASİL","AZİZ","DRAM"],["AKUT","ATIK","ORAK","OVAL"],["JEST","MARŞ","TERK","VAAT"],["ELEM","EZİK","GRİP","İKON"],["FREN","OZAN","UÇUK","UŞAK"]],
+[["CİLT","ÇAKI","MONT","SİTE"],["ADET","EKİN","ORTA","UFAK"],["ADLI","ATOM","AVCI","UĞUR"],["ARGO","KASA","LOBİ","TAPU"],["BACA","LÜKS","SADE","USLU"],["AKNE","GEBE","ÜNLÜ","YİNE"],["ATKI","DERS","KABA","KARO"],["AYRI","BABA","DOKU","TAZE"],["EĞİM","İRİS","OLUK","ÖZEN"],["BONO","BORA","ÇARE","FOLK"],["İTME","NANE","PARA","TURA"],["JANT","META","MORG","YURT"],["ASLA","ELMA","KOCA","KURU"],["GEZİ","GOLF","HECE","RÖLE"],["CİLA","FİRE","FORM","KASE"],["BURÇ","PAHA","RAZI","SARI"]],
+[["ARKA","ATLI","ŞAİR","VALİ"],["AFET","ALAN","EŞEK","LİFT"],["ALIŞ","KREŞ","ORUÇ","ÖKÜZ"],["ARZU","DERİ","KOVA","ŞARK"],["BOĞA","FELÇ","GIDA","VAKA"],["ARPA","İNCE","KAŞE","KORT"],["FAKS","HAKİ","KALP","MEŞE"],["DOĞA","KEDİ","KİŞİ","ŞART"],["PİKE","ROKA","VEDA","YAMA"],["KURA","MAÇA","MEZE","ŞEYH"],["AÇIK","ADAK","FLAŞ","ODUN"],["PAPA","POST","VETO","ZONA"],["ÇİLE","DENK","DÜVE","SAKE"],["AĞAÇ","KRAL","ORAN","UZAK"],["GAZİ","MAYO","MOLA","SIVI"],["ÇENE","REST","SURE","VERİ"]],
+[["KOKU","MAYA","MİDE","UYKU"],["AKIŞ","AYAR","FUAR","ÖDÜL"],["ERİK","FAUL","IŞIK","OLAY"],["ADAM","ENSE","EŞİT","İZİN"],["BACI","SÜRÜ","TİPİ","ZARF"],["AMAÇ","ESİR","ÖĞÜT","ÖMÜR"],["BAYİ","CİPS","SIKI","TAKI"],["FARE","KOZA","SARF","STOP"],["DEVA","LİRA","SOBA","TOFU"],["İLKE","KÖSE","VEFA","YAKA"],["ALTI","ATIŞ","ILIK","OPAL"],["CUMA","KULE","POLO","TEMA"],["GAYE","TANK","TAZI","YARI"],["BİRA","HOCA","MENÜ","ROTA"],["BORÇ","KOLA","MODA","YANİ"],["BALE","KÜRK","PEKİ","TARZ"]]
+];
+let G=0,LV=MAPS[0],SOL=SOLS[0];            // G: acik olan harita
 const D=new Set("ABAT ABES ABLA ABLİ ABRA ABUK ABUS ABİS ACAR ACEM ACEP ACUL ACUN ACUR ACVE ACYO ACİL ACİZ ADAK ADAM ADAP ADAY ADAŞ ADCI ADEM ADET ADIL ADIM ADLI ADLİ ADİL AFAK AFAL AFAT AFET AFİF AFİS AFİŞ AGAH AGEL AGUŞ AHAR AHDİ AHIR AHÇI AHİR AHİT AHİZ AHŞA AJAN AJUR AKAK AKAR AKAÇ AKIL AKIM AKIN AKIŞ AKLI AKLİ AKMA AKNE AKOR AKSE AKSU AKSİ AKUR AKUT AKVA AKÇA AKÇE AKİK AKİL AKİM AKİS AKİT ALAN ALAY ALAZ ALDI ALEM ALET ALEV ALFA ALGI ALIK ALIM ALIN ALIÇ ALIŞ ALLI ALMA ALTI ALTO ALÇI ALİL ALİM AMAL AMAN AMAÇ AMCA AMEL AMFİ AMMA AMME AMOR AMUT AMİL AMİN AMİP AMİR AMİT ANAL ANAÇ ANCA ANIK ANIT ANIZ ANMA ANNE ANOT ANUT ANÜS ANİF AORT APAK APAZ APAŞ APEL APIŞ APRE APSE ARAK ARAP ARAZ ARAÇ ARDA ARGO ARIK ARIZ ARIŞ ARKA ARLI ARMA ARPA ARSA ARTI ARUZ ARYA ARZU ARİF ARŞE ASAL ASAP ASAR ASES ASIK ASIL ASIM ASIR ASKI ASLA ASLİ ASMA ASRİ ASİL ASİT ATAK ATAŞ ATEH ATEL ATEŞ ATIF ATIK ATIL ATIM ATIŞ ATKI ATLI ATMA ATOL ATOM ATÇI ATİK AVAL AVAM AVAZ AVCI AVLU AVRO AVUÇ AYAK AYAL AYAN AYAR AYAZ AYET AYIK AYIN AYIP AYIT AYLA AYLI AYMA AYNA AYNI AYNİ AYOL AYRI AYVA AYÇA AYİN AZAP AZAR AZAT AZCA AZEL AZIK AZIŞ AZMA AZOL AZOT AZİL AZİM AZİT AZİZ AÇAN AÇAR AÇIK AÇIM AÇIT AÇIŞ AÇKI AÇMA AĞAÇ AĞCI AĞDA AĞIL AĞIM AĞIR AĞIT AĞIZ AĞIŞ AĞLI AĞMA AĞRI AĞSI AİLE AŞAR AŞIK AŞIM AŞIT AŞMA AŞOZ AŞÇI AŞİR BABA BACA BACI BADE BADİ BAHT BAKI BAKS BAKİ BALA BALE BALO BANA BANK BANT BANİ BARA BARI BARO BARİ BASI BATI BATİ BAYİ BAZA BAZI BAĞA BAĞI BEBE BEKA BELA BELİ BENT BERE BERK BERİ BESİ BETA BETİ BEZE BEZM BEİS BLOK BLUM BLUZ BLÖF BOCA BOCİ BOKS BOLD BONE BONO BORA BORU BORÇ BOYA BOZA BOĞA BREŞ BROM BROŞ BRÜT BRİK BRİT BRİZ BRİÇ BUAT BUJİ BUKE BULA BURA BURS BURU BURÇ BUSE BUUT BUĞU BÖCE BÖCÜ BÖKE BÖLE BÖLÜ BÖRK BÜFE BÜRO BÜST BÜVE BÜYÜ BİAT BİBİ BİDE BİLE BİLİ BİNA BİNİ BİRA BİRİ BİYE BİŞİ CABA CADI CAKA CAMİ CANA CANİ CART CARİ CAİZ CEBE CEFA CEHT CELP CELİ CEMİ CENK CERH CEZA CEZP CHAT CILK CIRT CIVA CUMA CURA CÖNK CÜCE CÜDA CÜZİ CİCİ CİFE CİLA CİLT CİMA CİNS CİPS CİRO DADI DAHA DAHİ DAMA DANA DANE DANG DANK DANS DARA DARI DARP DART DARU DATA DAVA DAYE DAYI DAĞİ DAİM DAİR DEBİ DEDE DEFA DEFO DEFİ DEHA DELK DELİ DEME DEMO DENK DENİ DEPO DERE DERK DERS DERT DERZ DERÇ DERİ DEVA DEVE DEYİ DOKU DOLU DONE DORE DORU DOST DOĞA DOĞU DRAM DREN DREÇ DROG DUBA DUDU DUKA DURU DUYU DÖRT DÜET DÜRÜ DÜSE DÜVE DÜZE DÜĞÜ DİBA DİDE DİMİ DİNE DİNK DİNÇ DİNİ DİRİ DİSK DİVA DİYA DİYE DİZE DİZİ DİŞİ EBAT EBET EBRU ECEL ECZA ECİR EDAT EDEP EDER EDNA EDİK EDİM EDİP EFOR EHEM EHLİ EHİL EKLİ EKME EKOL EKRU EKSİ EKTİ EKİM EKİN EKİP EKİT EKŞİ ELAN ELCİ ELDE ELEK ELEM ELLİ ELMA ELTİ ELÇİ ELİF ELİK ELİM ELİT EMAN EMAY EMEK EMEL EMEN EMEÇ EMME EMMİ EMİK EMİN EMİR EMİŞ ENAM ENEK ENEZ ENLİ ENSE ENVA ENİK ENİR EPER EPEY EPİK ERAT ERCE EREK EREN ERGİ ERKE ERME EROS ERİK ERİL ERİM ERİN ERİŞ ESAS ESEF ESEN ESER ESKİ ESMA ESME ESNA ESRE ESİK ESİM ESİN ESİR ESİŞ ETAP ETEK ETEN ETER ETKİ ETLİ ETME ETOL ETÇİ ETÜT ETÜV ETİK ETİL EVCE EVCİ EVET EVLA EVLİ EVRE EVİN EVİÇ EYER EZAN EZEL EZGİ EZME EZİK EĞER EĞME EĞRİ EĞSİ EĞİK EĞİM EĞİN EĞİR EĞİÇ EĞİŞ EŞEK EŞEY EŞLİ EŞME EŞYA EŞİK EŞİT FAAL FABL FAKR FAKS FANİ FARE FARK FARS FARZ FAUL FAVA FAÇA FAİK FAİL FAİZ FECİ FEDA FELÇ FENA FENT FERT FERZ FERÇ FERİ FEVK FEVT FEVÇ FEZA FIRT FIÇI FLAŞ FLOK FLOR FLOŞ FLÜT FLİT FOBİ FOLK FONT FORA FORM FORS FOTA FOTO FOYA FOŞA FRAK FREN FRER FRİZ FUAR FULE FUTA FÖTR FÜME FÜRU FÜZE FİDE FİLE FİLM FİLO FİNK FİNO FİRE FİİL FİŞE GABİ GACI GAGA GALA GALE GALİ GAMA GANG GANİ GARD GARK GARP GASP GATO GAYE GAYR GAYZ GAZA GAZİ GAİP GEBE GECE GEDA GELE GEMİ GENE GENÇ GERİ GETR GEZİ GEÇE GIDA GIGI GINA GIRT GOLF GONK GRAM GREN GRES GREV GRUP GRİL GRİP GUAJ GURK GURU GUŞA GÖCE GÖMÜ GÖNÇ GÖRE GÖRK GÖRÜ GÖZE GÖÇÜ GÜCÜ GÜDÜ GÜME GÜNÜ GÜRE GÜRZ GÜVE GÜYA GİBİ GİDİ GİNE GİŞE HACI HADİ HAFİ HAJE HAKİ HALA HALE HALI HALK HALT HALİ HAMT HAMİ HANE HANİ HARA HARE HARF HARP HARS HART HARÇ HASA HATA HAVA HAVİ HAYA HAZA HAİL HAİN HAİZ HAŞA HEBA HECE HELA HELE HERK HINK HINÇ HIRS HIRT HOBİ HOCA HONA HORA HOŞT HUNİ HURÇ HURİ HUŞU HÖST HİBE HİLE HİZA HİŞT IHMA ILIK ILIM IRAK IRIP IRKİ ISIL ISIN ISKA ITIR ITRİ IĞIL IŞIK IŞIL IŞIN IŞKI JALE JANR JANT JEST JUDO JURO JÖLE JÜRİ JİLE JİPS KABA KADI KAFA KAFE KAFİ KAJU KAKA KALA KALE KALP KAMA KAME KAMP KAMU KANA KANI KANO KANT KANİ KAOS KAPI KARA KARE KARI KARO KART KARİ KASA KASE KASK KAST KATI KATİ KAVİ KAYA KAZA KAZI KAÇA KAÇI KAİL KAİM KAİN KAŞE KEBE KEDİ KEFE KEKA KEKE KELE KEME KENE KENT KERE KERH KESE KESP KESİ KETE KEZA KEÇE KEÇİ KINA KIRK KIRÇ KISA KITA KIYA KIYI KIĞI KLAN KLAS KLON KLOR KLOŞ KLÜZ KLİK KLİP KOCA KOFA KOKA KOKU KOLA KOLİ KOMA KOMİ KONT KONU KONÇ KONİ KORE KORO KORT KORU KOSA KOTA KOVA KOYU KOZA KOÇU KOŞA KOŞU KRAL KREM KREP KREŞ KROM KRON KROS KRİZ KUKA KULA KULE KULP KUMA KUNT KUPA KURA KURS KURT KURU KUTU KUUT KUYU KUZU KUĞU KUŞE KÖLE KÖRE KÖSE KÖTÜ KÖŞE KÖŞK KÜFE KÜLT KÜME KÜNH KÜNK KÜPE KÜRE KÜRK KÜSÜ KİLE KİLO KİLS KİMİ KİPE KİRA KİST KİVİ KİŞİ LAKA LAKE LALA LALE LAMA LAME LAPA LARP LASO LATA LAVA LAZA LAİK LAİN LAŞE LEKE LENF LENS LEVA LEÇE LOBİ LOCA LODA LOGO LOLO LORT LOTA LOÇA LUTR LUTİ LÜKS LÜLE LİET LİFT LİGA LİKA LİME LİNK LİNÇ LİRA LİSE LİVA MAAŞ MAKİ MALA MALT MALÇ MALİ MAMA MANA MANO MANİ MAPA MARJ MARK MARN MARS MART MARŞ MASA MASK MAUN MAVİ MAYA MAYO MAYİ MAZI MAZİ MAÇA MAÇO MAİL MAİN MAŞA MEAL MEKE MEME MENÜ MENİ MERA MERT MERİ MESH MEST META MEVT MEZE MEŞE MEŞK MODA MOKA MOLA MONT MORG MORS MUAF MUDİ MURT MURÇ MUTA MUTİ MUÇO MUİN MUİT MÖNÜ MÜFT MÜGE MÜLK MÜRT MÜZE MİAT MİDE MİDİ MİHR MİKA MİNE MİNK MİNİ MİRA MİRİ MİSK MİSO MİZA MİÇO NAAT NAAŞ NAFİ NALE NAME NANE NARA NARH NATO NAİF NAİL NAİP NAŞİ NEBİ NECE NECİ NEFT NEMA NEMF NENE NEON NERE NESİ NEVA NEŞE NORM NOTA NOVA NÖTR NÜKS NÜVE NİCE NİDA NİNE NİSA NİTE NİYE NİZA OBEZ OBJE OBUA OBUR OBÜS OCAK ODAK ODUN OFİS OJİT OKAR OKEY OKKA OKUL OKUR OKÇU OLAY OLDU OLEY OLGU OLMA OLTA OLUK OLUR OLUŞ OMCA OMUR OMUZ ONAR ONAT ONAY ONCA ONLU ONMA ONUM ONUR OPAK OPAL OPUS ORAK ORAL ORAN ORDU ORSA ORTA ORUN ORUÇ ORYA OTAĞ OTEL OTLU OTSU OTUZ OTÇU OVAL OVMA OYMA OYSA OYUK OYUM OYUN OYUŞ OZAN OZON OĞUL OĞUZ PAHA PAKT PALA PANO PAPA PARA PARE PARK PARS PASO PATA PATİ PAYE PAZI PAÇA PAŞA PEKİ PENA PENS PENİ PEPE PERT PERİ PESO PEST PEYK PEÇE PIŞT PLAJ PLAK PLAN POLO POPO POSA POST POTA POŞU PRES PRİM PRİZ PUAN PUHU PUMA PUNT PUNÇ PUPA PURO PUSU PUŞT PÜRE PİDE PİKE PİKO PİLİ PİPO PİPİ PİRE PİST PİSİ PİŞİ RACA RACİ RAHT RAKI RAKS RAMP RAMİ RANT RAST RATE RAZI RAŞE RAŞİ REEL REHA REJİ REMİ RENK REPO REST REVA REVÜ REYE REZE REİS RIZA ROBA RODA ROKA ROTA ROZA ROZE RUAM RUBA RUHİ RULO RUMİ RUPİ RÖLE RÜCU RÜYA RÜŞT RİCA RİKA RİNA RİNG RİNT RİSK RİYA SAAT SABA SABO SABİ SADA SADE SAFA SAFİ SAGU SAHA SAHN SAHİ SAKA SAKE SAKO SAKİ SALA SALI SALT SANA SANI SAPA SARA SARF SARI SARP SARİ SASI SATI SAVA SAYA SAYE SAYI SAÇI SAĞI SAİK SAİR SECİ SEDA SEFA SEKS SEKİ SELA SELE SELP SEMA SEME SEMT SENA SENE SENT SEPİ SERA SERE SERF SERT SERİ SEVK SEVİ SEZA SEZÜ SEZİ SEÇİ SIDK SIKI SILA SIMA SIPA SIRA SIRF SIRT SIVA SIVI SIZI SIĞA SKEÇ SKOR SKİF SLAP SLİP SMAÇ SNOP SOBA SOBE SODA SOFA SOFU SOKU SOLO SOMA SONE SOPA SORU SOTA SOTE SOYA SPOR SPOT STAJ STAR STAT STEN STEP STER STOK STOP STOR STİL SUAL SUCU SUFİ SULH SULP SULU SUMA SUNA SUNU SUNİ SURA SURE SUŞİ SÖBE SÖRF SÖVE SÜET SÜJE SÜLF SÜNE SÜRE SÜRÜ SÜİT SİLO SİLİ SİMA SİNE SİNİ SİRK SİTE SİYA TAAM TAAT TABA TABL TABU TABİ TAHT TAKA TAKI TAKT TALK TALİ TAMU TANE TANI TANK TAPA TAPI TAPU TAPİ TARH TART TARZ TASA TAUN TAVA TAYA TAYF TAYT TAZE TAZI TEFE TEHİ TEKE TELA TEMA TEPE TEPİ TERE TERK TERS TEST TEYP TEİN TEŞT TINI TIPA TIRT TOFU TOHT TOKA TOPU TORK TOST TOTO TRAP TRAS TREN TROK TROL TRUP TRÜK TRİO TUBA TULU TUMP TUNÇ TURA TURP TUTU TÖRE TÜLÜ TÜRE TÜYO TÜZE TİFO TİKE TİPO TİPİ TİRE TİTR UCUZ UFAK UFKİ UFUK UFUL UHDE UKDE ULAK ULAM ULAN ULAÇ ULUM ULUS ULVİ UMAR UMDE UMMA UMRE UMUM UMUR UMUT UMUŞ UNCU UNSU URAN URAY URBA URUK URUP USLU USTA USUL USÇU UTKU UTLU UTMA UTÇU UYAK UYDU UYKU UYMA UYUM UYUR UYUZ UZAK UZAM UZAY UZUN UZUV UZVİ UÇAK UÇAR UÇLU UÇMA UÇUK UÇUN UÇUŞ UĞRA UĞRU UĞUR UĞUT UŞAK VAAT VAAZ VADE VADİ VAHA VAHİ VAKA VAKS VAKİ VALE VALF VALS VALİ VAMP VANA VASL VASİ VAZO VAİZ VEBA VECA VECT VEDA VEFA VELİ VENA VERE VERİ VETO VEYA VOLE VOLT VOLİ VUKU VURU VİDA VİDO VİNÇ VİRA VİRT VİYA VİZE YABA YAHU YAKA YAKI YALI YAMA YANİ YAPI YARA YARI YASA YATI YAVE YAYA YAZI YAĞI YAŞA YEDİ YEKE YELE YEME YENİ YETİ YEİS YIKI YISA YOGA YOGİ YOMA YONT YUHA YUKA YUMA YUNA YURT YUVA YÖRE YÜCE YİNE ZAAF ZADE ZAMK ZAPT ZARF ZATİ ZAYİ ZAİL ZAİT ZEKA ZEKİ ZERK ZEVK ZEVÇ ZINK ZIRH ZOKA ZONA ZONK ZULA ZÜHT ZİFT ZİLİ ZİNA ZİRA ZİYA ÇABA ÇAKI ÇALI ÇAPA ÇARE ÇARK ÇATI ÇAÇA ÇAĞA ÇEKİ ÇENE ÇENK ÇERİ ÇETE ÇEÇE ÇIKI ÇIMA ÇIPA ÇIRA ÇITA ÇIĞA ÇOĞU ÇUCU ÇUHA ÇUKA ÇİFT ÇİLE ÇİNİ ÇİPO ÇİSE ÇİTA ÇİTİ ÇİVİ ÇİZİ ÖBEK ÖBÜR ÖDEM ÖDEV ÖDÜL ÖDÜN ÖFKE ÖKSE ÖKÇE ÖKÜZ ÖLET ÖLME ÖLÇÜ ÖLÜK ÖLÜM ÖLÜŞ ÖMÜR ÖNCE ÖNCÜ ÖNEL ÖNEM ÖPME ÖPÜŞ ÖREK ÖREN ÖRFİ ÖRGE ÖRGÜ ÖRME ÖRTÜ ÖRÜK ÖRÜM ÖRÜŞ ÖTME ÖTRE ÖTÜŞ ÖVEÇ ÖVGÜ ÖVME ÖVÜŞ ÖYKÜ ÖYLE ÖZEK ÖZEL ÖZEN ÖZET ÖZGE ÖZGÜ ÖZLÜ ÖZNE ÖZÜR ÖZÜT ÖÇLÜ ÖĞLE ÖĞÜN ÖĞÜR ÖĞÜT ÖŞÜR ÜCRA ÜLEN ÜLEŞ ÜLKE ÜLKÜ ÜLÜŞ ÜMMİ ÜMÜK ÜMİT ÜNLÜ ÜNİK ÜRAT ÜREM ÜRKÜ ÜRÜN ÜSTE ÜTME ÜVEY ÜVEZ ÜZGÜ ÜZME ÜZRE ÜZÜM ÜÇER ÜÇLÜ ÜÇÜZ ÜŞME İADE İANE İARE İAŞE İBDA İBNE İBRA İBRE İBİK İBİS İBİŞ İCAP İCAR İCAT İCAZ İCMA İCRA İDAM İDEA İDOL İDİL İFNA İFTA İFŞA İGLU İHAM İHYA İKAZ İKNA İKON İKSA İKTA İKİZ İLAH İLAM İLAN İLAÇ İLCA İLEK İLGA İLGİ İLKE İLLA İLLE İLME İLMİ İLÇE İLİK İLİM İMAJ İMAL İMAM İMAN İMAR İMDİ İMGE İMHA İMLA İMZA İNAK İNAL İNAM İNAN İNAT İNCE İNCİ İNDİ İNEK İNEÇ İNHA İNME İNTİ İNİK İNİŞ İNŞA İPEK İPKA İPSİ İPÇİ İRAP İRAT İRCA İRSİ İRİN İRİS İSAL İSLİ İSOT İSİM İTAP İTFA İTKİ İTME İTÇE İTİŞ İVAZ İVGİ İVME İYON İYOT İZAH İZAM İZAN İZAZ İZAÇ İZBE İZCİ İZGE İZİN İÇKİ İÇLİ İÇME İÇRE İÇİM İÇİN İÇİT İÇİŞ İĞCİ İĞDE İĞNE İŞAR İŞBA İŞBU İŞLİ İŞTE İŞVE İŞÇİ ŞAFT ŞAKA ŞAKİ ŞALE ŞALT ŞALİ ŞAMA ŞANO ŞANS ŞARJ ŞARK ŞART ŞASE ŞASİ ŞATO ŞAVK ŞAYİ ŞAİR ŞAŞI ŞECİ ŞELF ŞEMA ŞEMS ŞENİ ŞERH ŞERÇ ŞERİ ŞEVK ŞEYH ŞIRA ŞOKE ŞORT ŞOSE ŞUBE ŞUFA ŞULE ŞURA ŞUUR ŞÜYU ŞİAR ŞİFA ŞİKE ŞİLE ŞİLT ŞİRK ŞİST ŞİTA ŞİVE ŞİİR ŞİŞE".split(" "));
-const KEY="sk4-v2";
-let B=0,LV=BANDS[0][1];
-let L=0,cols,sel,hist,done,bad=false,fresh=false,ROWS=4,wrong=0,taken,good=false,lock=false;
-let save={};
-try{save=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){save={}}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+const KEY="sk-map-v4";
+/* store.maps[g] = {done:{tablo:yildiz}, wip:yarim kalan tablo}; save = acik haritanin kaydi */
+let store={maps:[],last:null};
+try{
+  const r=JSON.parse(localStorage.getItem(KEY));
+  if(r&&Array.isArray(r.maps))store=r;
+  else{const o=JSON.parse(localStorage.getItem("sk-map-v3"));if(o&&o.done)store.maps[0]={done:o.done,wip:o.wip||null}}
+}catch(e){}
+for(let g=0;g<MAPS.length;g++)store.maps[g]=Object.assign({done:{},wip:null},store.maps[g]);
+let save=store.maps[0];
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function setMap(g){G=g;LV=MAPS[g];SOL=SOLS[g];save=store.maps[g]}
+function doneIn(g){return Object.keys(store.maps[g].done).length}
+function starsIn(g){return Object.values(store.maps[g].done).reduce((a,b)=>a+b,0)}
 const $=s=>document.getElementById(s);
-function stars(w){return w===0?3:w<=2?2:1}
-function band(j){B=j;LV=BANDS[j][1];load(0)}
-function load(i){L=i;ROWS=LV[i].length;cols=[0,1,2,3].map(c=>LV[i].map(r=>r[c]));sel=[];hist=[];done=false;bad=false;wrong=0;taken=0;good=false;lock=false;render()}
-function snap(){hist.push(JSON.stringify([cols,taken]))}
+let view="home",L=0,cols,sel,done,flash=null,lock=false,fresh=false,tries=0,found=[],hintWord=null,usedHint=0,peek=null,moves=[],ids,note="";
+function unlocked(){let n=0;while(save.done[n]!==undefined)n++;return n}
+function totalStars(){return starsIn(G)}
+function starsFor(t,h){if(h>0)return 0;return t<=4?3:t<=6?2:1}
+/* tablo her zaman oynanan kelimelerden (moves) kurulur; her hamle hangi karolari aldigini bilir */
+function rebuild(){
+  ids=[0,1,2,3].map(c=>[0,1,2,3].filter(r=>!moves.some(m=>m.at[c]===r)));
+  cols=ids.map((col,c)=>col.map(r=>LV[L][r][c]));
+  found=moves.map(m=>m.w);
+}
+function saveWip(){
+  save.wip=done?null:{L,moves,tries,hintWord,usedHint};
+  persist();
+}
+function openBoard(i){
+  if(i>unlocked())return;
+  if(save.done[i]!==undefined){peek=i;render();return}
+  peek=null;view="play";L=i;store.last=G;
+  const w=save.wip;
+  if(w&&w.L===i&&w.moves){moves=w.moves;tries=w.tries;hintWord=w.hintWord;usedHint=w.usedHint}
+  else{moves=[];tries=0;hintWord=null;usedHint=0}
+  sel=[];done=false;flash=null;lock=false;note="";rebuild();persist();render();
+}
+function toMap(){if(lock)return;view="map";peek=null;store.last=null;persist();render()}
+function toHome(){if(lock)return;view="home";peek=null;store.last=null;persist();render()}
+/* nasil oynanir: ornek kelimeler hicbir tablonun cozumunde yok (KUTU, ANNE, DOLU, FOTO) */
+function toHelp(){view="help";render();scrollTo(0,0)}
+function closeHelp(){store.seen=1;toHome();scrollTo(0,0)}
+function demo(s,mark,cls){return `<div class="demo" aria-hidden="true">${[...s].map((h,i)=>`<span class="${h===" "?"e":mark.includes(i)?cls:""}">${h===" "?"":h}</span>`).join("")}</div>`}
+function helpHtml(){
+  const b="FNTEKONUAULODOTU",st=(d,t)=>`<div class="st">${d}<p>${t}</p></div>`;
+  return st(demo(b,[4,9,2],"y"),"<b>1.</b> Soldan sağa, her sütundan bir harf seç.")+
+    st(demo(b,[4,9,2,15],"g"),"<b>2.</b> Kelime doğruysa yeşil yanar ve harfleri kalkar.")+
+    st(demo("    FNNEAOLUDOTO",[],""),"<b>3.</b> Kalan harfler aşağı düşer. Dört kelimeyle tabloyu boşalt.")+
+    `<div class="end"><div class="stars"><span><i>★★★</i> 4 hamle</span><span><i>★★</i> 5-6</span><span><i>★</i> 7 ve üstü</span></div>`+
+    `<p>Her doğru kelime çözüme götürmez. Takılırsan geri al ya da ipucu iste. İpucu aldığın tablodan yıldız kazanamazsın.</p></div>`;
+}
+function resultText(){
+  const tot=MAPS.reduce((a,_,g)=>a+starsIn(g),0),ln=[`Sütun Kelime ★ ${tot}`];
+  MAPS.forEach((m,g)=>{const n=doneIn(g);if(!n)return;
+    const h=Object.values(store.maps[g].done).filter(v=>v===0).length;
+    ln.push(`Harita ${g+1}: ${n}/${m.length} tablo, ★ ${starsIn(g)}${h?`, ipucu ${h}`:""}`)});
+  return ln.join("\n");
+}
+async function copyResult(){
+  const t=resultText(),b=$("copybtn"),x=$("copytxt");let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+  if(!ok){x.value=t;x.hidden=false;x.focus();x.select();try{ok=document.execCommand("copy")}catch(e){}}
+  if(ok){x.hidden=true;b.textContent="Kopyalandı ✓"}else b.textContent="Metni seçip kopyala";
+  setTimeout(()=>{b.textContent="Sonucu kopyala"},2200);
+}
+function openMap(g){setMap(g);view="map";peek=null;render();scrollTo(0,0)}
 function tap(c,k){
-  if(done||bad||lock)return;
+  if(done||lock)return;
+  note="";
   if(c<sel.length){if(c===sel.length-1&&sel[c]===k)sel.pop();else{sel=sel.slice(0,c);sel.push(k)}}
   else if(c===sel.length)sel.push(k);else return;
   if(sel.length===4){
     const w=sel.map((k,c)=>cols[c][k]).join("");
+    tries++;lock=true;
     if(D.has(w)){
-      good=true;lock=true;render();
-      setTimeout(()=>{snap();cols=cols.map((col,c)=>col.filter((_,i)=>i!==sel[c]));taken++;sel=[];good=false;lock=false;fresh=true;fin();render()},420);
-      return;
+      flash="ok";render();
+      setTimeout(()=>{
+        const isHint=(hintWord===w);                 // ipucu kelimesi kalici, geri alinmaz
+        moves.push({w,at:sel.map((k,c)=>ids[c][k]),hint:isHint});
+        if(isHint)hintWord=null;
+        rebuild();
+        sel=[];flash=null;lock=false;fresh=true;finish();saveWip();render()},450);
+    }else{
+      flash="no";render();
+      setTimeout(()=>{flash=null;sel=[];lock=false;saveWip();render()},520);
     }
-    else{wrong++;bad=true;render();setTimeout(()=>{bad=false;sel=[];render()},450);return}
+    return;
   }
-  render()
+  render();
 }
-function fin(){
-  if(cols[0].length===0){
-    done=true;
-    const k=B+"-"+L,prev=save[k];
-    if(!prev||prev.w>wrong){save[k]={w:wrong};persist()}
-  }
+function finish(){
+  if(cols[0].length)return;
+  done=true;
+  const st=starsFor(tries,usedHint),prev=save.done[L];
+  if(prev===undefined||st>prev)save.done[L]=st;
+  save.wip=null;store.last=null;persist();
 }
-function shareText(){
-  const n=Object.keys(save).length;
-  const tot=Object.values(save).reduce((a,b)=>a+b.w,0);
-  let s="Sütun Kelime 4×4\n";
-  s+=`${BANDS[B][0]} ${L+1} · ${wrong} yanlış · ${"★".repeat(stars(wrong))}${"☆".repeat(3-stars(wrong))}\n`;
-  s+=`Toplam: ${n}/30 tahta · ${tot} yanlış`;
-  return s;
+/* ipucu yalnizca harflerinin hepsi tabloda duran bir cozum kelimesinden verilir */
+function hintOptions(){return SOL[L].filter(w=>!found.includes(w)&&[0,1,2,3].every(c=>cols[c].includes(w[c])))}
+function canHint(){
+  if(view!=="play"||done||usedHint>0)return false;
+  return cols[0].length>1||!hintOptions().length;
 }
+function hint(){
+  if(lock||!canHint())return;
+  sel=[];
+  const o=hintOptions();
+  if(!o.length){note="Bu harflerle ipucu yok. Geri alıp tekrar dene.";render();return}
+  hintWord=o[0];usedHint++;note="";saveWip();render();
+}
+function hintCells(){
+  if(!hintWord)return [];
+  const k=[0,1,2,3].map(c=>cols[c].indexOf(hintWord[c]));
+  return k.includes(-1)?[]:k;                        // harflerinden biri gittiyse isaret gizlenir
+}
+function canUndo(){return moves.some(m=>!m.hint)}
 function render(){
-  const n=cols[0].length;
-  $("bd").innerHTML=BANDS.map((b,j)=>`<button aria-current="${j===B}" onclick="band(${j})">${b[0]}</button>`).join("");
-  $("lv").innerHTML=LV.map((_,i)=>`<button class="${save[B+"-"+i]?"ok":""}" aria-current="${i===L}" onclick="load(${i})">${i+1}</button>`).join("");
-  $("dif").textContent=`${BANDS[B][0]} · tahta ${L+1} / ${LV.length}`;
-  const solved=Object.keys(save).filter(k=>k.startsWith(B+"-")).length,tot=Object.keys(save).length;
-  $("score").innerHTML=`yanlış <b>${wrong}</b> · bu bant <b>${solved}</b>/${LV.length} · toplam <b>${tot}</b>/30`;
-  $("slots").className="slots"+(bad?" bad":"");
-  $("slots").innerHTML=[0,1,2,3].map(c=>`<div class="slot${sel[c]!==undefined?(good?" ok":" on"):""}">${sel[c]!==undefined?cols[c][sel[c]]:""}</div>`).join("");
+  const u=unlocked(),total=LV.length,allDone=u>=total;
+  $("home").hidden=$("menu").hidden=view!=="home";$("help").hidden=view!=="help";if(view!=="home")$("copytxt").hidden=true;$("map").hidden=view!=="map";$("board").hidden=view!=="play"||done;
+  const hb=$("hintbtn"),sc=$("score");
+  hb.hidden=view!=="play"||done;
+  sc.hidden=view==="play"||view==="help";
+  if(!hb.hidden){
+    hb.disabled=!canHint();
+    hb.className="hintbtn"+(hintWord?" live":"");
+    hb.textContent=hintWord?"ipucu açık":"ipucu";
+    hb.onclick=hint;
+  }
+  if(view==="help"){
+    $("title").textContent="Nasıl oynanır?";$("sub").textContent="";
+    $("help").innerHTML=helpHtml();$("out").innerHTML="";
+    $("ctrl").innerHTML=`<button class="go" onclick="closeHelp()">Haritalara geç</button>`;
+    return;
+  }
+  if(view==="home"){
+    $("copybtn").disabled=!MAPS.some((_,g)=>doneIn(g));
+    const tot=MAPS.reduce((a,_,g)=>a+starsIn(g),0);
+    $("title").textContent="Sütun Kelime";
+    sc.innerHTML=`<i>★</i> ${tot}`;
+    $("sub").textContent="İstediğin haritayı seç.";
+    $("home").innerHTML=MAPS.map((m,g)=>{
+      const n=doneIn(g),st=starsIn(g),full=n>=m.length;
+      const right=full||n?`<i>★</i> ${st}`:"başla";
+      return `<button class="hm" onclick="openMap(${g})" aria-label="Harita ${g+1}, ${n}/${m.length} tablo">`+
+        `<span class="mini">${m.map((_,i)=>`<b class="${i<n?"d":i===n?"o":""}"></b>`).join("")}</span>`+
+        `<span class="cap"><span>Harita ${g+1}</span><span>${right}</span></span></button>`;
+    }).join("");
+    $("out").innerHTML="";$("ctrl").innerHTML="";
+    return;
+  }
+  if(view==="map"){
+    $("title").textContent=`Harita ${G+1}`;
+    sc.innerHTML=`<i>★</i> ${totalStars()} · ${u}/${total}`;
+    $("sub").textContent=allDone?"":u===0?"İlk tablo açık. Her tabloyu bitirdikçe bir sonraki açılır.":"Açık olan tabloya dokun.";
+    $("map").innerHTML=LV.map((_,i)=>{
+      const s=save.done[i];
+      if(s!==undefined)return `<button class="m done${peek===i?" sel":""}" onclick="openBoard(${i})"><span>${i+1}</span><span class="s${s?"":" none"}">${s?"★".repeat(s):"✓"}</span></button>`;
+      if(i===u)return `<button class="m open" onclick="openBoard(${i})"><span>${i+1}</span></button>`;
+      return `<button class="m lock" disabled><span>${i+1}</span></button>`;
+    }).join("");
+    if(allDone&&peek===null){
+      $("out").innerHTML=`<div class="win"><div class="tot">${totalStars()} ★</div><h2>Harita tamamlandı</h2></div>`;
+    }else if(peek!==null){
+      const s=save.done[peek];
+      $("out").innerHTML=`<div class="recap"><b>${peek+1}. tablo:</b> ${SOL[peek].join(" · ")}`+
+        `<div class="ln">${s?"★".repeat(s)+"☆".repeat(3-s):"ipucu kullanıldı, yıldız yok"}</div></div>`;
+    }else $("out").innerHTML="";
+    $("ctrl").innerHTML=`<button onclick="toHome()">Haritalar</button>`;
+    return;
+  }
+  $("title").textContent=done?"Tablo çözüldü":`Tablo ${L+1}`;
+  $("sub").textContent=done?"":"Her sütundan soldan sağa bir harf seç, dört kelimeyle tabloyu boşalt.";
+  const n=cols[0].length,hc=hintCells();
+  $("board").className="board"+(flash==="no"?" shake":"");
   let h="";
-  for(let r=0;r<ROWS;r++){
-    const k=r-(ROWS-n);
+  for(let r=0;r<4;r++){
+    const k=r-(4-n);
     for(let c=0;c<4;c++){
       if(k<0){h+=`<div class="cell"></div>`;continue}
-      const cls=["t",sel[c]===k?"s":"",c>sel.length?"d":"",fresh?"fall":""].join(" ");
+      const isSel=sel[c]===k;
+      const cls=["t",isSel?(flash==="ok"?"ok":flash==="no"?"no":"s"):"",
+                 (!isSel&&hc[c]===k)?"hint":"",c>sel.length?"d":"",fresh?"fall":""].join(" ");
       h+=`<div class="cell"><button class="${cls}" onclick="tap(${c},${k})">${cols[c][k]}</button></div>`;
     }
   }
   $("board").innerHTML=h;fresh=false;
   if(done){
-    const st=stars(wrong);
-    $("out").innerHTML=`<div class="done"><div class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</div><div class="ln"><b>Tahta ${L+1} çözüldü.</b> ${wrong} yanlış deneme${wrong===0?" — kusursuz":""}.</div><div class="ln">${BANDS[B][0]} bandı: ${solved}/${LV.length} · toplam ${tot}/30 tahta</div></div>`;
+    const st=starsFor(tries,usedHint),last=L>=LV.length-1;
+    $("out").innerHTML=`<div class="win">`+
+      (st?`<div class="big">${"★".repeat(st)}<span class="off">${"★".repeat(3-st)}</span></div>`
+         :`<div class="big" style="color:var(--lit);text-shadow:0 0 22px rgba(16,207,155,.45)">✓</div>`)+
+      `<h2>${st===3?"Kusursuz!":"Tebrikler"}</h2>`+
+      `<div class="ln"><b>${tries}</b> hamle${usedHint?" · ipucu aldığın için yıldız yok":""}</div></div>`;
+    $("ctrl").innerHTML=`<button onclick="toMap()">Haritaya dön</button>`+
+      (last?"":`<button class="go" onclick="openBoard(${L+1})">Sonraki tablo</button>`);
   }else{
-    $("out").innerHTML=`<div class="msg">Sütunlardan sırayla seç. Kalan harfler düşer.</div>`;
+    $("out").innerHTML=`<div class="msg">hamle <b>${tries}</b>${note?` · ${note}`:hc.length?" · ipucu tabloda işaretli":""}</div>`;
+    $("ctrl").innerHTML=`<button onclick="toMap()">Harita</button>`+
+      `<button onclick="undo()" ${canUndo()?"":"disabled"}>Geri al</button>`;
   }
-  $("next").hidden=!done||L>=LV.length-1;
-  $("copy").hidden=!done;
 }
-$("undo").onclick=()=>{if(!hist.length)return;const s=JSON.parse(hist.pop());cols=s[0];taken=s[1];sel=[];done=false;render()};
-$("reset").onclick=()=>load(L);
-$("next").onclick=()=>load(L+1);
-$("copy").onclick=function(){
-  const t=shareText();
-  try{navigator.clipboard.writeText(t).then(()=>{this.textContent="Kopyalandı";setTimeout(()=>this.textContent="Sonucu kopyala",1500)},()=>{prompt&&0;this.textContent="Kopyalanamadı";setTimeout(()=>this.textContent="Sonucu kopyala",1500)})}
-  catch(e){this.textContent="Kopyalanamadı";setTimeout(()=>this.textContent="Sonucu kopyala",1500)}
-};
-load(0);
+function undo(){
+  if(lock)return;
+  for(let i=moves.length-1;i>=0;i--)if(!moves[i].hint){moves.splice(i,1);rebuild();sel=[];note="";done=false;saveWip();render();return}
+}
+/* tablodayken cikildiysa oradan devam et, yoksa haritalar */
+if(Number.isInteger(store.last)&&MAPS[store.last]){setMap(store.last);const u=unlocked();if(u<LV.length)openBoard(u);else toHome()}
+else if(!store.seen&&MAPS.every((_,g)=>!doneIn(g)&&!store.maps[g].wip))toHelp();   // ilk acilista bir kez
+else render();
 </script>
 </body>
 </html>
