@@ -188,15 +188,15 @@ function openBoard(i){
 }
 function toMap(){if(lock)return;view="map";peek=null;store.last=null;persist();render()}
 function toHome(){if(lock)return;view="home";peek=null;store.last=null;persist();render()}
-/* nasil oynanir: ornek kelimeler hicbir tablonun cozumunde yok (KUTU, ANNE, DOLU, FOTO) */
+/* nasil oynanir: tanitim videosuyla ayni tablo (HARF, KUTU, ARTI, OYUN) */
 function toHelp(){view="help";render();scrollTo(0,0)}
 function closeHelp(){store.seen=1;toHome();scrollTo(0,0)}
 function demo(s,mark,cls){return `<div class="demo" aria-hidden="true">${[...s].map((h,i)=>`<span class="${h===" "?"e":mark.includes(i)?cls:""}">${h===" "?"":h}</span>`).join("")}</div>`}
 function helpHtml(){
-  const b="FNTEKONUAULODOTU",st=(d,t)=>`<div class="st">${d}<p>${t}</p></div>`;
-  return st(demo(b,[4,9,2],"y"),"<b>1.</b> Soldan sağa, her sütundan bir harf seç.")+
-    st(demo(b,[4,9,2,15],"g"),"<b>2.</b> Kelime doğruysa yeşil yanar ve harfleri kalkar.")+
-    st(demo("    FNNEAOLUDOTO",[],""),"<b>3.</b> Kalan harfler aşağı düşer. Dört kelimeyle tabloyu boşalt.")+
+  const b="HYTUKAUNAURIORTF",st=(d,t)=>`<div class="st">${d}<p>${t}</p></div>`;
+  return st(demo(b,[0,5,10],"y"),"<b>1.</b> Soldan sağa, her sütundan bir harf seç.")+
+    st(demo(b,[0,5,10,15],"g"),"<b>2.</b> Kelime doğruysa yeşil yanar ve harfleri kalkar.")+
+    st(demo("    KYTUAUUNORTI",[],""),"<b>3.</b> Kalan harfler aşağı düşer. Dört kelimeyle tabloyu boşalt.")+
     `<div class="end"><div class="stars"><span><i>★★★</i> 4 hamle</span><span><i>★★</i> 5-6</span><span><i>★</i> 7 ve üstü</span></div>`+
     `<p>Her doğru kelime çözüme götürmez. Takılırsan geri al ya da ipucu iste. İpucu aldığın tablodan yıldız kazanamazsın.</p></div>`;
 }
